@@ -1,8 +1,9 @@
-# 状态快照（2026-12-30）
+# 状态快照（2027-01-02，dpu41 真机抓取）
 
 > 目标设备：小米平板 6（`pipa`，SM8250-AC / 骁龙 870 / Adreno 650，UFS 3.1）
 > 目标系统：**macOS 27.3（26C5035r，`Mac17,11`，`xnu-12377.121.6`，`arm64e` + 软件 PAC）**
 > 本文只记录**在本机真机上实测到的结果**；标「上游声明」的条目来自 UniXNU 上游 README，本机未逐条复验。
+> 最近一次真机日志：`captured-macos27-dpu41`（进入用户态，`launchctl`/`bash`/`unixnu-wpa_supplicant` 在跑）。
 
 ---
 
@@ -17,18 +18,18 @@
 | 5 | 时基校正 | DTS/ADT 保持 19.2 MHz，`timebase-hz=24000000` + `timebase-user=1` 按精确 5/4 缩放，macOS 侧时钟/音频不漂移 |
 | 6 | 竖屏面板横屏输出（1800×2880） | `drivers/GopFramebuffer/NativeLegacyDisplay.cpp` 的 `offline-legacy-*` 路径做整帧转置；`offline-legacy-validate=1` 后 `validateSwap accepted=1`，不再被拒帧 |
 | 7 | 触摸 / 侧键 / 磁吸键盘输入 | Novatek NT36532 轮询（`pipa-touch=5`，`irqArg=0` 默认）、`PipaMacHidInput.cpp`、`offline-key-events=1`；真机可点按、可打字 |
-| 8 | GPU 内核侧（Adreno 650 KMD） | `drivers/Adreno650` + `package/GpuProbe.cpp`：GMU 冷启动、DCVS 三窗口、`SubmitManifestFlex`、busy 计数可读（真机 GPU busy ≈ 98%，最高频档 lv7=670 MHz） |
-| 9 | 电池 / 温控遥测 | `NativeBattery`（PM8150B，8840 mAh，EMA 估算 + `Watts`）、`PipaThermal`（三档温度上限）随镜像编译进 payload |
+| 8 | GPU 内核侧（Adreno 650 KMD） | `drivers/Adreno650` + `package/GpuProbe.cpp`：GMU 冷启动、DCVS 三窗口、`SubmitManifestFlex`、busy 计数可读；dpu41 实测 GPU userspace 插件 `opens=2`、busy 活跃，仍走 legacy/CPU 转置兜底路径，扫描出帧 `fps 0/0/6` |
+| 9 | 电池 / 温控遥测 | `NativeBattery`（PM8150B，8840 mAh，EMA 估算 + `Watts`）、`PipaThermal`（三档温度上限）随镜像编译进 payload；dpu41 实测 `soc 77%`、`-34 mA`、`4168 mV`、`25 °C`，EPSS turbo 档，cpu/gpu/soc 温度均正常上报 |
 
 ## 二、部分可用 / 正在推进
 
 | 能力 | 现状 | 卡点 |
 | --- | --- | --- |
-| **GPU 图形栈（Metal → `metal2vulkan` → Mesa Turnip A650）** | 能出画面，但不是硬件流畅水平：单帧 ≈ 49 ms、GPU 长期 98% 占用、合成器约 **20 fps**；`offline-legacy-gop` 路径下由 CPU 转置兜底 | Adreno 650 上的 XR10（`b3a8`）10-bit 扫描输出、UBWC/对齐、blend 限制；`supportsExtendedXR10Formats` 仍为 0；`Terminal` 白屏问题尚未定位完 |
-| **内核重建回归** | `land34` 基线镜像可正常启动；此后重建的内核（`land36` 起）在 1 s 处 panic：`cpu 1 failed to boot for the first time @processor.c:1074`，`BootRamoops` 显示 `steps` 停在 3 | 已排除 `cpu_ttep` 缓存一致性，怀疑 `ArmCpu::startCPU` 未进入 PSCI 分支；**可用基线仍是 `land34`** |
-| **Wi-Fi（QCA6390 / ath11k）** | 代码与固件抽取脚本在树内（`drivers/PipaAth11kWifi`、`scripts/extract-wifi-firmware.py`），上游 README 声明已验证 | 本机 `macos-27.3` 线未复验；`com.apple.wifip2pd` 依赖 `BootWatchdogPolicy.c` 里的自动关闭规避 `airportd` XPC 死锁 |
-| **蓝牙（QCA6390 H4）** | 上游 README 声明 HID 键鼠已验证；本树含 `PipaBluetooth.cpp` / `PipaBluetoothTty.c` 与 `HW_CTRL` 时钟修复 | A2DP 音频通路未验证 |
-| **音频（四路 AW88261 + CoreAudio HAL）** | `hal/PipaAudioPlugIn.c` 在树内，`adsp=4` 参数默认开启 | 本机未做听感复验；麦克风不在默认参数里 |
+| **GPU 图形栈（Metal → `metal2vulkan` → Mesa Turnip A650）** | 能出画面进桌面，但不是硬件流畅水平：dpu41 实测 GPU 插件加载、busy 活跃，扫描出帧仍在低位（`fps 0/0/6`），`offline-legacy-gop` 路径下由 CPU 转置兜底 | Adreno 650 上的 XR10（`b3a8`）10-bit 扫描输出、UBWC/对齐、blend 限制；`supportsExtendedXR10Formats` 仍为 0；部分 AppKit/Terminal 窗口仍可能空白，待 `gpuaddon` 重建后复验 |
+| **内核 / SMP 启动** | 早期 `land36` 重建内核曾在 1 s 处 panic（`cpu 1 failed to boot @processor.c:1074`）；dpu41 实测 `arm_cpu_init(): cpu 1 online`，后续 dpu 系列内核可进入用户态，该回归未再复现 | 多核调度/降压稳定性仍需长时上机观察；旧 `land34` 基线镜像保留可回退 |
+| **Wi-Fi（QCA6390 / ath11k）** | 固件已抽取加载（`amss.bin` 3,628,672 B、`m3.bin` 266,684 B），`stage5 RUNNING ath11k rdy=1 run=1`，vregs 7/7；`com.apple.wifip2pd` 自动关闭规避 `airportd` XPC 死锁 | dpu41 仍 `lnk=0 tx=0/0 rx=0`，链路未关联；`unixnu-wpa_supplicant` 反复以 `0xffffff00` 退出，系统设置里扫描/加入网络尚未打通；MHI EE 计数在推进（`ee=1→3 err=9`） |
+| **蓝牙（QCA6390 H4）** | `IOBluetoothFamily` HIDShim 启动成功；dpu41 收到 QCA 版本响应（21 B HCI），控制器握手通过；本树含 `PipaBluetooth.cpp` / `PipaBluetoothTty.c` 与 `HW_CTRL` 时钟修复 | HID 键鼠与 A2DP 音频通路本轮未复验；需下次上机确认 |
+| **音频（四路 AW88261 + CoreAudio HAL）** | `hal/PipaAudioPlugIn.c` 在树内，`adsp=4` 参数默认开启；dpu41 实测两只 AW88261 在 i2c `0x36/0x37` 探针成功（`id=0x2113`），LPASS codec vote 起来 | 本机未做听感复验；WCD9380 麦克风不在默认参数里（`wcd stg=1/4 err=-15`） |
 | **iPadOS 27.0.1 / 26.5.2 两个 profile** | 配置、补丁序列（`series-ipados27`）、379 槽 `IOMobileFramebufferLegacy` ABI 适配都已落地，`boot-ipados27-r1.img` 已构建 | 真机启动即早期失败，尚未进桌面 |
 
 ## 三、尚未实现

@@ -19,8 +19,8 @@ Run `scripts/extract-wifi-firmware.py` to populate `.cache/firmware/wifi/ath11k/
 
 ```sh
 python3 scripts/extract-wifi-firmware.py \
-  --pipa-firmware /run/media/eslam/linux/woa/pipa_firmware \
-  --staged /run/media/eslam/linux/woa/staged_drivers/qca6390_wifi_arm64 \
+  --pipa-firmware <woa-ref-dir>/pipa_firmware \
+  --staged <woa-ref-dir>/staged_drivers/qca6390_wifi_arm64 \
   --out .cache/firmware/wifi
 ```
 

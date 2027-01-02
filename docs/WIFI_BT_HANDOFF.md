@@ -2,10 +2,10 @@
 
 ## 1. Environment & Build Rules
 
-- **Repository:** `/run/media/eslam/linux/mac/unixnu-pipa-macos27`
-- **Boot image output:** `/run/media/eslam/linux/mac/out/macos-27.3/boot.img` (MUST remain `<= 201,326,592` bytes / `192 MB`)
-- **Log reader:** `/run/media/eslam/linux/mac/out/reader.img` (captures `pstore/console-ramoops-0`, `cmdline`, `dmesg` into `PIPALOG` `/dev/sda1` `LOG.BIN`)
-- **Fastboot serial / slot:** `7be39ba8` (`boot_b`)
+- **Repository:** `$UNIXNU_DEVICE`
+- **Boot image output:** `$UNIXNU_OUT/pipa/macos-27.3-26C5035r/boot.img` (MUST remain `<= 201,326,592` bytes / `192 MB`)
+- **Log reader:** `<reader.img>` (captures `pstore/console-ramoops-0`, `cmdline`, `dmesg` into `PIPALOG` `/dev/sda1` `LOG.BIN`)
+- **Fastboot serial / slot:** `<fastboot-serial>` (`boot_b`)
 - **Required build environment variable:** `UNIXNU_GOP_FRAMEBUFFER=/tmp/gop_3b1ec23` (detached worktree at `3b1ec23` in `unixnu-deps/UniXNU/drivers/GopFramebuffer`)
 - **Protected files / partitions:** Do **not** modify `scripts/make-macos-data-seed-linux.py` or `scripts/make-pipa-adt.py`, and do **not** wipe `userdata` or `Data`.
 - **Prelink text budget:** `__PRELINK_TEXT` largest free run is `0x1db750` bytes. Keep cold and diagnostic helpers marked `__attribute__((minsize))`.
@@ -20,7 +20,7 @@
     - **Wi-Fi (`.cache/firmware/wifi/ath11k/QCA6390/hw2.0/`):** `linux-firmware` (`amss.bin` `3,628,672` B `WLAN.HST.1.0.1-05266`, `board-2.bin` `231,980` B with `qmi-board-id=255`, `m3.bin` `266,684` B).
     - **BT (`.cache/firmware/bt/`):** stock Android (`htbtfw20.tlv` `188,628` B `0x27ed`, `htnv20.bin` `5,733` B). *(Note: `linux-firmware` BT `0x3ac0` + `5857` B failed `post-NVM HCI_Reset` with `disable logging rx: 00 00 60 14` in `usbfix62`.)*
   - Applied NVM Tags 161 & 162 (`0x01 -> 0x00`) coex patch + `evt=0x13` (`aclAckPkts`) diagnostics in `package/BluetoothBoard.h`, `package/PipaBluetooth.cpp`, `package/BluetoothTests.c`.
-  - Verified in `usbfix63`: BLE `ec:82:25:3a:16:a0` and `ec:68:15:9e:1c:1d` complete `evt=0x08 st=0x00 x=0x01` encryption + GATT/ATT with zero `0x3e`/`0x08` disconnects while `pipa-wifi=5` scans 53+ networks.
+  - Verified in `usbfix63`: BLE `<dev-mac>` and `<dev-mac>` complete `evt=0x08 st=0x00 x=0x01` encryption + GATT/ATT with zero `0x3e`/`0x08` disconnects while `pipa-wifi=5` scans 53+ networks.
 - **Wi-Fi Radio (`QCA6390` + `ath11k` + `unixnu-wpa_supplicant`):** **DONE & VERIFIED (`usbfix63`–`usbfix75`)**
   - Reaches `stage5 RUNNING ath11k rdy=1 run=1`, `control client connected`, `state=1 result=0 ctl=1`.
   - Captures **63–88 real BSS networks** (`2.4 GHz` + `5 GHz+`, best `-46..-67 dBm`).
@@ -33,7 +33,7 @@
 - **Key findings (`usbfix69`–`usbfix75`):**
   - `networksetup -listallnetworkservices`: `Wi-Fi` (enabled, no `*`)
   - `networksetup -getnetworkserviceenabled Wi-Fi`: `Enabled`
-  - `networksetup -listallhardwareports`: `Hardware Port: Wi-Fi`, `Device: en0`, `Ethernet Address: 0e:68:69:ee:ad:9d`
+  - `networksetup -listallhardwareports`: `Hardware Port: Wi-Fi`, `Device: en0`, `Ethernet Address: <dev-mac>`
   - `preferences.plist`: `DeviceName=en0`, `Hardware=AirPort`, `Type=Ethernet`, `UserDefinedName=Wi-Fi`
   - `com.apple.airport.preferences.plist`: `Counter=2`, `DeviceUUID=...`, `PreferredOrder=()`, `Version=7200`
   - `Setup:/Network/Interface/en0/AirPort`: `{ JoinMode : Automatic }`

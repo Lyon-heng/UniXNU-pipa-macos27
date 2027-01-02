@@ -1,8 +1,8 @@
 # NativeBattery Audit for Xiaomi Pad 6 (`pipa`, SM8250) under macOS 27 & iPadOS 17
 
 Audit of `package/NativeBatteryBoard.h`, `package/NativeBattery.cpp`, and `package/NativeBatteryTests.c` against:
-- `/run/media/eslam/linux/woa/ref_linux/sm8250.dtsi` (`spmi_bus: spmi@c440000`)
-- `/run/media/eslam/linux/woa/ref_linux/sm8250-xiaomi-pipa-pipamainline.dts` & `sm8250-xiaomi-pipa-mainline.dts` (`battery`, `pm8150b_fg`, `pm8150b_charger`, `bq2597x-standalone@66`)
+- `<woa-ref-dir>/ref_linux/sm8250.dtsi` (`spmi_bus: spmi@c440000`)
+- `<woa-ref-dir>/ref_linux/sm8250-xiaomi-pipa-pipamainline.dts` & `sm8250-xiaomi-pipa-mainline.dts` (`battery`, `pm8150b_fg`, `pm8150b_charger`, `bq2597x-standalone@66`)
 - `uefi-pipa/Resources/DTBs/pipa.dts` (`qcom,pm8150b@2`: `qcom,qpnp-smb5@1000..1600`, `qpnp,fg@4000..4300`)
 - LineageOS `android_kernel_xiaomi_sm8250` `drivers/power/supply/qcom/{smb5-reg.h,qpnp-fg-gen4.c,fg-memif.c}`
 - UniXNU `UniXNU-sheng/package/ShengBattery.cpp` (macOS 27 `IOPMPowerSource` reference)

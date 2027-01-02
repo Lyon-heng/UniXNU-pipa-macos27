@@ -6,39 +6,39 @@ Concise onboarding guide for any AI agent working in this repository: exact path
 
 ## 1. Key Paths & Environment
 
-| Purpose | Exact Path |
+| Purpose | Path / Env Var |
 | --- | --- |
-| Device repo (this repo) | `/run/media/eslam/linux/mac/unixnu-pipa-macos27` |
-| Upstream UniXNU checkout | `/run/media/eslam/linux/mac/unixnu-deps/UniXNU` |
-| UEFI checkout | `/run/media/eslam/linux/mac/unixnu-deps/uefi-pipa` |
-| Other deps (`Ath12kWifi`, `QcaBluetooth`, `hakios-xnu-kernel`) | `/run/media/eslam/linux/mac/unixnu-deps/` |
-| Linux cross-toolchain (`llvm/bin`, `bin/{xcrun,codesign,plutil,lzfse}`) | `/run/media/eslam/linux/mac/unixnu-linux-toolchain` |
-| Build out root (`UNIXNU_OUT`) | `/run/media/eslam/linux/mac/unixnu-out` |
-| Final macOS 27.3 artifacts (`kernel.macho`, `payload.img`, `boot.img`) | `/run/media/eslam/linux/mac/out/macos-27.3/` |
-| Log reader boot image (`PIPALOG`) | `/run/media/eslam/linux/mac/out/reader.img` |
-| macOS 27.3 IPSW | `/run/media/eslam/Data/Others/UniversalMac_27.3_26C5035r_Restore.ipsw` |
-| Decompressed kernelcache | `/run/media/eslam/linux/mac/unixnu-out/ipsw/26C5035r/kernelcache.decompressed` |
-| Rootfs / addon assets | `/run/media/eslam/Data/unixnu-macos27-rootfs/` (`data.dbr`, `macos-27.3-with-metal.trustcache`, `macos-27.3-with-metal-wifi.gpuaddon`) |
+| Device repo (this repo) | `$UNIXNU_DEVICE` |
+| Upstream UniXNU checkout | `$UNIXNU_CORE` |
+| UEFI checkout | `$UNIXNU_UEFI` |
+| Other deps (`Ath12kWifi`, `QcaBluetooth`, `hakios-xnu-kernel`) | `$UNIXNU_DEPS/` |
+| Linux cross-toolchain (`llvm/bin`, `bin/{xcrun,codesign,plutil,lzfse}`) | `$UNIXNU_TOOLCHAIN` |
+| Build out root (`UNIXNU_OUT`) | `$UNIXNU_OUT` |
+| Final macOS 27.3 artifacts (`kernel.macho`, `payload.img`, `boot.img`) | `$UNIXNU_OUT/pipa/macos-27.3-26C5035r/` |
+| Log reader boot image (`PIPALOG`) | `<reader.img>` |
+| macOS 27.3 IPSW | `<macOS-27.3.ipsw>` |
+| Decompressed kernelcache | `$UNIXNU_OUT/ipsw/26C5035r/kernelcache.decompressed` |
+| Rootfs / addon assets | `<rootfs-assets>/` (`data.dbr`, `macos-27.3-with-metal.trustcache`, `macos-27.3-with-metal-wifi.gpuaddon`) |
 | Pinned `GopFramebuffer` worktree | `/tmp/gop_3b1ec23` (`UNIXNU_GOP_FRAMEBUFFER`) |
-| `IONetworkingFamily-188` headers | `/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/IONetworkingFamily-188` (`PIPA_IONETWORKING_FAMILY`) |
+| `IONetworkingFamily-188` headers | `$UNIXNU_DEVICE/.cache/IONetworkingFamily-188` (`PIPA_IONETWORKING_FAMILY`) |
 | Cached Wi-Fi/BT firmware (git-ignored) | `.cache/firmware/wifi/ath11k/QCA6390/hw2.0/` & `.cache/firmware/bt/` |
 | Pre-`linux-firmware` backup | `/tmp/pipa-fw-backup-pre-linuxfw/` |
-| Fastboot device serial / slot | `7be39ba8` / `boot_b` |
+| Fastboot device serial / slot | `<fastboot-serial>` / `boot_b` |
 
 ---
 
 ## 2. Strict Rules (Never Break)
 
-1. **`boot.img` MUST be `<= 201,326,592` bytes (`192 MB`).** Always check `stat -c '%s' /run/media/eslam/linux/mac/out/macos-27.3/boot.img`.
-   - Keep `payload.img` at the 184 MiB FAT image size when `/run/media/eslam/linux` is low on space or to stay inside 192 MB.
+1. **`boot.img` MUST be `<= 201,326,592` bytes (`192 MB`).** Always check `stat -c '%s' $UNIXNU_OUT/pipa/macos-27.3-26C5035r/boot.img`.
+   - Keep `payload.img` at the 184 MiB FAT image size when `<build-host>/linux` is low on space or to stay inside 192 MB.
 2. **NEVER modify** `scripts/make-macos-data-seed-linux.py` or `scripts/make-pipa-adt.py`.
 3. **NEVER wipe `userdata` or `Data`** on the tablet.
 4. **Always set these build env vars:**
    - `UNIXNU_GOP_FRAMEBUFFER=/tmp/gop_3b1ec23` (newer `GopFramebuffer` references undefined `_native_legacy_relbufinfo_notify_dispatch`).
-   - `PIPA_IONETWORKING_FAMILY=/run/media/eslam/linux/mac/unixnu-pipa-macos27/.cache/IONetworkingFamily-188`
+   - `PIPA_IONETWORKING_FAMILY=$UNIXNU_DEVICE/.cache/IONetworkingFamily-188`
    - `UNIXNU_XNU_ARCH=arm64e` and `UNIXNU_IOS_VERSION=27.0` when running `seal-source-crypto-kernel.py` directly.
 5. **Prelink size budget:** `__PRELINK_TEXT` largest free run in `com.apple.kernel` is `0x1db750` bytes. Keep cold/diagnostic helpers marked `__attribute__((minsize))`.
-6. **Disk space:** `/run/media/eslam/linux` is nearly full (~100 MB free). Do large temporary repacks (`payload.img`, `boot.img`, `kernel.macho`) inside `/tmp` (tmpfs) before copying back.
+6. **Disk space:** `<build-host>/linux` is nearly full (~100 MB free). Do large temporary repacks (`payload.img`, `boot.img`, `kernel.macho`) inside `/tmp` (tmpfs) before copying back.
 7. **`kernel_args` length:** `board.toml` `kernel_args` must stay `<= 1000` bytes (enforced by `scripts/check-pipa.py --board-only`).
 8. **Mixed QCA6390 firmware (critical for Bluetooth + Wi-Fi coexistence):**
    - **Wi-Fi:** `linux-firmware` (`amss.bin` `WLAN.HST.1.0.1-05266` `3,628,672` B, `board-2.bin` `231,980` B, `m3.bin` `266,684` B). Do **NOT** use Windows/WOA `WLAN.HST.1.0.1.c8-00400` (causes BT `0x08`/`0x3e` disconnects).
@@ -65,20 +65,20 @@ python3 scripts/test-patch-xhci-single-ir.py
 ### B. Build `kernel.macho`, Post-Process & Repack `boot.img`
 ```bash
 set -e
-export UNIXNU_TOOLCHAIN="/run/media/eslam/linux/mac/unixnu-linux-toolchain"
-export UNIXNU_UEFI="/run/media/eslam/linux/mac/unixnu-deps/uefi-pipa"
-export UNIXNU_DEVICE="/run/media/eslam/linux/mac/unixnu-pipa-macos27"
-export UNIXNU_OUT="/run/media/eslam/linux/mac/unixnu-out"
+export UNIXNU_TOOLCHAIN=<path-to-cross-toolchain>
+export UNIXNU_UEFI=<path-to-uefi-pipa>
+export UNIXNU_DEVICE=<path-to-this-repo>
+export UNIXNU_OUT=<path-to-build-out>
 export UNIXNU_GOP_FRAMEBUFFER="/tmp/gop_3b1ec23"
 export PIPA_IONETWORKING_FAMILY="$UNIXNU_DEVICE/.cache/IONetworkingFamily-188"
 export UNIXNU_XNU_ARCH=arm64e
 export UNIXNU_IOS_VERSION=27.0
-export PATH="$UNIXNU_TOOLCHAIN/llvm/bin:$UNIXNU_TOOLCHAIN/bin:/usr/bin:/bin:/run/media/eslam/linux/mac/toolchain/bin"
+export PATH="$UNIXNU_TOOLCHAIN/llvm/bin:$UNIXNU_TOOLCHAIN/bin:/usr/bin:/bin"
 
-UNIXNU=/run/media/eslam/linux/mac/unixnu-deps/UniXNU/unixnu
+UNIXNU=$UNIXNU_CORE/unixnu
 BUILD_ROOT="$UNIXNU_OUT/pipa/macos-27.3-26C5035r/pipa_macos"
-OUT=/run/media/eslam/linux/mac/out/macos-27.3
-IPSW=/run/media/eslam/Data/Others/UniversalMac_27.3_26C5035r_Restore.ipsw
+OUT=$UNIXNU_OUT/pipa/macos-27.3-26C5035r
+IPSW=<macOS-27.3.ipsw>
 KC="$UNIXNU_OUT/ipsw/26C5035r/kernelcache.decompressed"
 
 # 1. Build kernel
@@ -108,15 +108,15 @@ cp -f /tmp/boot.img "$OUT/boot.img"
 
 ### C. Flash `boot_b`
 ```bash
-fastboot -s 7be39ba8 getvar product
-fastboot -s 7be39ba8 flash boot_b /run/media/eslam/linux/mac/out/macos-27.3/boot.img
-fastboot -s 7be39ba8 reboot
+fastboot -s <fastboot-serial> getvar product
+fastboot -s <fastboot-serial> flash boot_b $UNIXNU_OUT/pipa/macos-27.3-26C5035r/boot.img
+fastboot -s <fastboot-serial> reboot
 ```
 
 ### D. Pull Logs via `reader.img` (`PIPALOG`)
 ```bash
 # If already mounted as PIPALOG, skip fastboot boot.
-fastboot -s 7be39ba8 boot /run/media/eslam/linux/mac/out/reader.img
+fastboot -s <fastboot-serial> boot <reader.img>
 # Wait for blkid -L PIPALOG (usually /dev/sda1), copy LOG.BIN to /tmp/pipa_log_<tag>/LOG.BIN, then unpack:
 python3 -c '
 import importlib.util
@@ -236,7 +236,7 @@ rpl.unpack((out / "LOG.BIN").read_bytes(), out)
   - `package/PipaAirport.cpp` (AB-BA deadlock fix), `package/PipaEthernet.cpp`, `package/BootWatchdogPolicy.c` (`wdutil`/`cwscan`/`wifilog` diagnostics).
   - `package/A650Gmu.{c,h}`, `package/PipaThermal.cpp`, `package/ThermalBoard.h`, `package/NativeBattery.{cpp,Board.h}` synced from latest docs/improvements.
   - `board.toml`: `ca-triple-buffer=1`, `ca-free-wakeup=1` (`macos-27.3` `kernel_args` `970/1000` B, `install` `983/1000` B; `offline-hid-home=1`, `pipa-wcd9380=4`, `pipa-thermal=1` removed from `board.toml`).
-- **Built & flashed artifacts (`boot_b` on `7be39ba8`):**
+- **Built & flashed artifacts (`boot_b` on `<fastboot-serial>`):**
   - `libAdreno650.a`: `1,223,080` B — SHA256 `dc539d81b021653e3f4ca243fc115f6c409250b1207dc8bde6e39b1dcd3cd62a`
   - `kernel.macho` (raw): `143,163,392` B — SHA256 `9d7f89269418395971576808e3faabf6900ed349bd24efd3a3490016bd833f9b`
   - `kernel.macho` (final, packed): `143,163,392` B — SHA256 `2739226c8aa115276da9c43efc311467ea82772fc9381976f9ee6e081beb484e`

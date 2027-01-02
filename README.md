@@ -3,14 +3,14 @@
 Multi-OS **UniXNU** device repository (Format 2) for the **Xiaomi Pad 6 (`pipa`, Qualcomm SM8250-AC / Snapdragon 870, Adreno 650)** supporting macOS 27.3 and iPadOS 17/26/27.
 
 > 这是对上游 `UniXNU-pipa-macos27` 的个人移植工作快照（macOS 27.3 / `26C5035r` 主线），附带横屏输出、GPU 扫描输出与 SW-PAC 相关的本地改动。
-> 功能完成度、未实现项与上机最短路径见 **[docs/STATUS.md](docs/STATUS.md)**（2026-12-30 快照）。
+> 功能完成度、未实现项与上机最短路径见 **[docs/STATUS.md](docs/STATUS.md)**（2027-01-02 / dpu41 真机快照）。
 
 ## 状态速览
 
 | 类别 | 内容 |
 | --- | --- |
-| ✅ 已跑通 | UEFI → payload → 自建 XNU 12377 → 桌面；三层软件 PAC；UFS 原生 root + 60 GiB Data；ramoops 日志；24 MHz 时基（5/4 缩放）；1800×2880 横屏输出；触摸/侧键/键盘 |
-| ⚠️ 部分可用 | GPU 图形栈（Metal→`metal2vulkan`→Turnip A650）：约 20 fps、单帧 49 ms；内核重编后出现 `cpu 1 failed to boot`，可用基线仍是 `land34` |
+| ✅ 已跑通 | UEFI → payload → 自建 XNU 12377 → 用户态/桌面；三层软件 PAC；UFS 原生 root + 60 GiB Data；ramoops 日志；24 MHz 时基（5/4 缩放）；1800×2880 横屏输出；触摸/侧键/键盘；电池/温控遥测 |
+| ⚠️ 部分可用 | GPU 图形栈（Metal→`metal2vulkan`→Turnip A650）可出画面进桌面，扫描出帧仍在低位，legacy/CPU 转置兜底；Wi-Fi 固件加载但链路未关联；BT 控制器握手通过、HID/A2DP 待复验；扬声器探针成功、听感待验 |
 | ❌ 未实现 | 相机、Venus 视频硬解、DP Alt Mode 外接屏、WCD9380 麦克风、深度睡眠、33 W 快充、指纹/SEP、原生 `NativeMetal` 后端 |
 
 ## OS Profiles & Boot Status
@@ -18,7 +18,7 @@ Multi-OS **UniXNU** device repository (Format 2) for the **Xiaomi Pad 6 (`pipa`,
 
 | Profile (`board.toml`) | CLI Flag | Arch / XNU | Defconfig | `kernel_args` | Current Status |
 | --- | --- | --- | --- | --- | --- |
-| `macos-27.3-26C5035r` (`Mac17,11`) | `--os macos-27` | `arm64e`, `xnu-12377.121.6`, `HAS_SW_PAC` | `configs/pipa_macos_defconfig` | 965 / 1000 B (`978 B` w/ `data-reset=1` in `board.toml`; `unixnu.toml` currently on proven `983 / 1000 B`) | **Active hardware target** — boots with `__NATIVE_RODATA`, SW-PAC, 120 Hz GPU display, touch, BT HID, USB, Wi-Fi, Audio, and `pipa-extra=0` (see [LESSONS-LEARNED.md](docs/LESSONS-LEARNED.md)) |
+| `macos-27.3-26C5035r` (`Mac17,11`) | `--os macos-27` | `arm64e`, `xnu-12377.121.6`, `HAS_SW_PAC` | `configs/pipa_macos_defconfig` | 965 / 1000 B (`978 B` w/ `data-reset=1` in `board.toml`; `unixnu.toml` currently on proven `983 / 1000 B`) | **Active hardware target** — boots to userspace/desktop with `__NATIVE_RODATA`, SW-PAC, 120 Hz display, touch, USB, BT controller handshake; Wi-Fi firmware loads (not associated yet), speakers probed; `pipa-extra=0` (see [LESSONS-LEARNED.md](docs/LESSONS-LEARNED.md)) |
 | `ipados-17.7.11-21H461` (default) | `--os 17` | `arm64`, `xnu-10063.141.1` | `configs/pipa_defconfig` | 946 / 1000 B | Upstream baseline hardware-proven on `pipa` |
 | `ipados-27.0.1-24A446` (`iPad17,3`) | `--os 27` | `arm64e`, `xnu-12377.121.6`, `HAS_SW_PAC` | `configs/pipa_ipados27_defconfig` | 877 / 1000 B | Host & static-verified only (not booted on tablet) |
 | `ipados-26.5.2-23F84` (`iPad17,3`) | `--os 26` | `arm64e`, `xnu-12377.121.6`, `HAS_SW_PAC` | `configs/pipa_ipados26_defconfig` | 767 / 1000 B | Host & static-verified only (not booted on tablet) |
@@ -111,7 +111,7 @@ This public repository includes three GitHub Actions workflows under `.github/wo
 
 ```sh
 # Rebuild macOS 27.3 gpuaddon on GitHub's Apple Silicon runner (no local Mac required)
-gh workflow run build-gpuaddon-macos27.yml -R DevEslam1/UniXNU-pipa-macos27
+gh workflow run build-gpuaddon-macos27.yml -R <your-fork>/UniXNU-pipa-macos27
 
 # Local Format 2 build (requires LLVM 22 + Xcode 26.6 / Linux toolchain)
 ./unixnu build kernel payload -D . --os macos-27

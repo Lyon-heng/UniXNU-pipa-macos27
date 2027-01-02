@@ -3,7 +3,7 @@
 
 This guide documents how to safely plan and partition the Xiaomi Pad 6 UFS 3.1 LUN 0 (`/dev/block/sda`, **4096-byte logical sectors**) to multi-boot **HyperOS (Android)**, **Windows on ARM (`woa-pipa`)**, **Mainline Linux ARM64**, and **UniXNU (iPadOS 17 / 26 / 27 or macOS 27)** side by side using `scripts/setup-multiboot.py`.
 
-> **Safety First:** `scripts/setup-multiboot.py` is **`--dry-run` by default** and **never** opens or writes to any `/dev/*` block device (nor inside `/run/media/eslam/linux/woa/`). Always back up your stock GPT (`sgdisk --backup`) and critical partitions (`persist`, `modemst1/2`, `fsg`, `boot_a/b`, `dtbo_a/b`) in TWRP before modifying partition 34 (`userdata`).
+> **Safety First:** `scripts/setup-multiboot.py` is **`--dry-run` by default** and **never** opens or writes to any `/dev/*` block device (nor inside `<woa-ref-dir>/`). Always back up your stock GPT (`sgdisk --backup`) and critical partitions (`persist`, `modemst1/2`, `fsg`, `boot_a/b`, `dtbo_a/b`) in TWRP before modifying partition 34 (`userdata`).
 
 ## 1. Verified Xiaomi Pad 6 UFS LUN 0 (`sda`) Geometry
 
@@ -90,8 +90,8 @@ python3 scripts/setup-multiboot.py --storage 256gb --preset quad-all --unixnu-os
    ```
 4. Reboot to fastboot (`adb reboot bootloader`) and flash the offline `macos-27.3` sparse image onto `unixnu` (leaving `userdata` untouched):
    ```bash
-   fastboot flash unixnu /run/media/eslam/Data/unixnu-macos27-rootfs/userdata-root.sparse.img
-   fastboot boot /run/media/eslam/linux/mac/out/macos-27.3/boot.img
+   fastboot flash unixnu <rootfs-assets>/userdata-root.sparse.img
+   fastboot boot $UNIXNU_OUT/pipa/macos-27.3-26C5035r/boot.img
    ```
    Normal power-on continues booting stock HyperOS from `boot_a`/`boot_b` + `sda34`.
 
